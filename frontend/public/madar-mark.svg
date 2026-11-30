@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 94">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .brand-code { stroke: #f5f9ff; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="orbit" x1="6" y1="63" x2="111" y2="42" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0ab5dc"/>
+      <stop offset=".52" stop-color="#3979f0"/>
+      <stop offset="1" stop-color="#8053ed"/>
+    </linearGradient>
+    <radialGradient id="planet" cx=".24" cy=".15" r=".88">
+      <stop stop-color="#91f2ff"/>
+      <stop offset=".55" stop-color="#34b8e9"/>
+      <stop offset="1" stop-color="#4260c9"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#orbit)" d="M25 74C14 72 14 59 23 45 39 20 69 8 92 10c3 0 6 1 9 2-3 6-3 12 1 17 4 5 10 6 15 4 2 13-6 28-21 41C76 91 46 99 23 91 8 86 2 78 6 67c2-6 7-12 13-17-5 8-6 15-3 21 7 14 38 13 62-2 23-14 31-34 20-43-12-10-37-4-56 11-15 12-22 27-14 37z"/>
+  <circle cx="109" cy="17" r="9.2" fill="url(#planet)"/>
+  <path class="brand-code" d="m59 44-9 7 9 7m14-20-6 26m14-20 9 7-9 7" fill="none" stroke="#142347" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
