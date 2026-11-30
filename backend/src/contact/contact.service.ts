@@ -21,7 +21,11 @@ export class ContactService implements OnApplicationBootstrap, BeforeApplication
     this.endpoint = config.get<string>('CONTACT_DELIVERY_URL')?.trim()
       || 'https://formsubmit.co/ajax/madar.software@outlook.com'
     const frontendOrigin = config.get<string>('FRONTEND_ORIGIN')?.split(',')[0]?.trim()
-    this.formUrl = new URL(config.get<string>('CONTACT_FORM_URL')?.trim() || frontendOrigin || 'http://localhost:5173')
+    const formUrl = config.get<string>('CONTACT_FORM_URL')?.trim() || frontendOrigin
+    if (!formUrl && (config.get('NODE_ENV') === 'production' || config.get('VERCEL') === '1')) {
+      throw new Error('Set CONTACT_FORM_URL to the published form URL')
+    }
+    this.formUrl = new URL(formUrl || 'http://localhost:5173')
   }
 
   onApplicationBootstrap() {

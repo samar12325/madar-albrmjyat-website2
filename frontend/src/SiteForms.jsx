@@ -7,7 +7,8 @@ import { useSite } from './site'
 
 const budgetKeys = ['under-5000', '5000-15000', 'over-15000', 'undecided']
 const timelineKeys = ['under-one-month', 'one-to-three-months', 'over-three-months', 'flexible']
-const apiOrigin = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+const apiOrigin = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
+  .replace(/^(https?:\/\/[^/]+)?\/api$/i, '$1')
 
 async function receiveSubmission(path, payload, timeout = 8_000) {
   const multipart = payload instanceof FormData
