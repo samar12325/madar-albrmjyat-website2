@@ -806,9 +806,7 @@ main:focus { outline: none; }
   color: #17603e;
 }
 .form-status[data-state="received"] svg { flex: none; }
-.form-status[data-state="received"] strong,
-.form-status[data-state="received"] > span > span { display: block; }
-.form-status[data-state="received"] strong { font-size: 1rem; margin-block-end: .2rem; }
+.form-status[data-state="received"] strong { font-size: 1rem; }
 .form-status:is([data-state="receiving"], [data-state="waitingForConfirmation"]) {
   display: flex;
   align-items: center;

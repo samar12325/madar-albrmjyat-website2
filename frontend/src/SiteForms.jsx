@@ -9,13 +9,13 @@ import { useSite } from './site'
 const budgetKeys = ['under-5000', '5000-15000', 'over-15000', 'undecided']
 const timelineKeys = ['under-one-month', 'one-to-three-months', 'over-three-months', 'flexible']
 
-function FormStatus({ className = '', notice, text, successDetails }) {
+function FormStatus({ className = '', notice, text }) {
   return (
     <p className={`form-status ${className}`} role="status" aria-atomic="true" data-state={notice}>
       {notice === 'received' ? (
         <>
           <CircleCheck size={24} aria-hidden="true" />
-          <span><strong>{text}</strong><span>{successDetails}</span></span>
+          <strong>{text}</strong>
         </>
       ) : (
         <>
@@ -179,7 +179,6 @@ function QuoteForm({ requestedService }) {
           className="form-wide quote-status"
           notice={notice}
           text={notice === 'receiving' && fileName ? q.uploading : (q[notice] ?? t.contact[notice])}
-          successDetails={q.receivedDetails}
         />
         <div className="form-wide form-actions">
           <button className="button button-primary" type="submit" disabled={notice === 'receiveUnconfirmed'}>{q.submit}</button>
@@ -266,7 +265,7 @@ export function ContactPage() {
               <Field label={t.quote.email}><input name="email" type="email" autoComplete="email" dir="ltr" maxLength={254} required /></Field>
               <Field label={t.contact.message} wide><textarea name="message" rows={5} maxLength={5000} required /></Field>
             </fieldset>
-            <FormStatus notice={notice} text={t.contact[notice]} successDetails={t.contact.receivedDetails} />
+            <FormStatus notice={notice} text={t.contact[notice]} />
             <button type="submit" className="button button-primary" disabled={receiving || notice === 'receiveUnconfirmed'}>
               <Mail size={17} aria-hidden="true" /> {t.contact.action}
             </button>
