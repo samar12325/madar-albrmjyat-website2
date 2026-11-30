@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronDown, CircleCheck, Mail, Paperclip } from 'lucide-react'
+import { ChevronDown, CircleCheck, LoaderCircle, Mail, Paperclip } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { serviceKeys } from './content'
 import { submitForm } from './formsubmit'
@@ -8,6 +8,26 @@ import { useSite } from './site'
 
 const budgetKeys = ['under-5000', '5000-15000', 'over-15000', 'undecided']
 const timelineKeys = ['under-one-month', 'one-to-three-months', 'over-three-months', 'flexible']
+
+function FormStatus({ className = '', notice, text, successDetails }) {
+  return (
+    <p className={`form-status ${className}`} role="status" aria-atomic="true" data-state={notice}>
+      {notice === 'received' ? (
+        <>
+          <CircleCheck size={24} aria-hidden="true" />
+          <span><strong>{text}</strong><span>{successDetails}</span></span>
+        </>
+      ) : (
+        <>
+          {(notice === 'receiving' || notice === 'waitingForConfirmation') && (
+            <LoaderCircle className="form-status-spinner" size={17} aria-hidden="true" />
+          )}
+          {text}
+        </>
+      )}
+    </p>
+  )
+}
 
 function Field({ label, optional, children, wide }) {
   return (
@@ -63,11 +83,11 @@ function QuoteForm({ requestedService }) {
   const submissionPending = useRef(false)
   const submission = useRef(null)
   const services = serviceKeys.map((id) => [id, t.services.items[id][0]]).concat([['other', q.other]])
-  const receiving = notice === 'receiving'
+  const receiving = notice === 'receiving' || notice === 'waitingForConfirmation'
 
   async function submitQuote(event) {
     event.preventDefault()
-    if (submissionPending.current) return
+    if (submissionPending.current || notice === 'receiveUnconfirmed') return
 
     const form = event.currentTarget
     const fields = new FormData(form)
@@ -95,7 +115,11 @@ function QuoteForm({ requestedService }) {
     submissionPending.current = true
     setNotice('receiving')
     try {
-      const status = await submitForm('quote', payload, submission.current.id, attachment.name ? attachment : undefined)
+      const status = await submitForm('quote', payload, {
+        reference: submission.current.id,
+        attachment: attachment.name ? attachment : undefined,
+        onSlow: () => setNotice('waitingForConfirmation'),
+      })
       if (status === 'received') {
         form.reset()
         setFileName('')
@@ -151,12 +175,14 @@ function QuoteForm({ requestedService }) {
           </label>
           <Link className="text-link" to={url('privacy')} target="_blank" rel="noopener">{q.consent[1]}</Link>
         </div>
-        <p className="form-wide form-status quote-status" role="status" data-state={notice}>
-          {notice === 'received' && <CircleCheck size={18} aria-hidden="true" />}
-          {notice && (receiving && fileName ? q.uploading : (q[notice] ?? t.contact[notice]))}
-        </p>
+        <FormStatus
+          className="form-wide quote-status"
+          notice={notice}
+          text={notice === 'receiving' && fileName ? q.uploading : (q[notice] ?? t.contact[notice])}
+          successDetails={q.receivedDetails}
+        />
         <div className="form-wide form-actions">
-          <button className="button button-primary" type="submit">{q.submit}</button>
+          <button className="button button-primary" type="submit" disabled={notice === 'receiveUnconfirmed'}>{q.submit}</button>
           <p>{q.reviewNote}</p>
         </div>
       </fieldset>
@@ -185,11 +211,11 @@ export function ContactPage() {
   const [notice, setNotice] = useState('')
   const submissionPending = useRef(false)
   const submission = useRef(null)
-  const receiving = notice === 'receiving'
+  const receiving = notice === 'receiving' || notice === 'waitingForConfirmation'
 
   async function sendMessage(event) {
     event.preventDefault()
-    if (submissionPending.current) return
+    if (submissionPending.current || notice === 'receiveUnconfirmed') return
 
     const form = event.currentTarget
     const fields = new FormData(form)
@@ -213,7 +239,10 @@ export function ContactPage() {
     submissionPending.current = true
     setNotice('receiving')
     try {
-      const status = await submitForm('contact', contact, submission.current.id)
+      const status = await submitForm('contact', contact, {
+        reference: submission.current.id,
+        onSlow: () => setNotice('waitingForConfirmation'),
+      })
       if (status === 'received') {
         form.reset()
         submission.current = null
@@ -237,11 +266,8 @@ export function ContactPage() {
               <Field label={t.quote.email}><input name="email" type="email" autoComplete="email" dir="ltr" maxLength={254} required /></Field>
               <Field label={t.contact.message} wide><textarea name="message" rows={5} maxLength={5000} required /></Field>
             </fieldset>
-            <p className="form-status" role="status" data-state={notice}>
-              {notice === 'received' && <CircleCheck size={18} aria-hidden="true" />}
-              {notice && t.contact[notice]}
-            </p>
-            <button type="submit" className="button button-primary" disabled={receiving}>
+            <FormStatus notice={notice} text={t.contact[notice]} successDetails={t.contact.receivedDetails} />
+            <button type="submit" className="button button-primary" disabled={receiving || notice === 'receiveUnconfirmed'}>
               <Mail size={17} aria-hidden="true" /> {t.contact.action}
             </button>
           </form>

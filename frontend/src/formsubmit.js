@@ -1,6 +1,8 @@
 const recipient = 'madar.software@outlook.com'
 const ajaxEndpoint = 'https://formsubmit.co/ajax/' + recipient
 const attachmentEndpoint = 'https://formsubmit.co/' + recipient
+const confirmationTimeout = 120_000
+const slowResponseDelay = 4_000
 const recentAttempts = new Map()
 const activeForms = new Set()
 
@@ -33,16 +35,17 @@ async function submitText(fields) {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(fields),
     redirect: 'error',
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(confirmationTimeout),
   })
   if (!response.ok) {
-    return { 400: 'invalid', 429: 'rateLimited', 503: 'receiveFailed' }[response.status] ?? 'receiveUnconfirmed'
+    return { 400: 'invalid', 401: 'receiveFailed', 403: 'receiveFailed', 429: 'rateLimited' }[response.status] ?? 'receiveUnconfirmed'
   }
 
   const result = await response.json()
   if (/needs activation|not (?:yet )?activated|activate (?:your |this |the )?form|activation (?:email|link)|confirm (?:your |the )?email/i
     .test(typeof result?.message === 'string' ? result.message : '')) return 'receiveUnconfirmed'
-  return result?.success === true || result?.success === 'true' ? 'received' : 'receiveUnconfirmed'
+  if (result?.success === true || result?.success === 'true') return 'received'
+  return result?.success === false || result?.success === 'false' ? 'receiveFailed' : 'receiveUnconfirmed'
 }
 
 function submitAttachment(fields, attachment) {
@@ -87,7 +90,7 @@ function submitAttachment(fields, attachment) {
       resolve(status)
     }
 
-    const timeout = window.setTimeout(() => finish('receiveUnconfirmed'), 120_000)
+    const timeout = window.setTimeout(() => finish('receiveUnconfirmed'), confirmationTimeout)
     frame.addEventListener('load', () => {
       try {
         if (frame.contentWindow.location.href === confirmation.href
@@ -105,7 +108,7 @@ function submitAttachment(fields, attachment) {
   })
 }
 
-export async function submitForm(kind, payload, reference, attachment) {
+export async function submitForm(kind, payload, { reference, attachment, onSlow }) {
   if (activeForms.has(kind) || !canSubmit(kind)) return 'rateLimited'
   activeForms.add(kind)
 
@@ -118,11 +121,13 @@ export async function submitForm(kind, payload, reference, attachment) {
     _url: window.location.href,
     _honey: '',
   }
+  const slowResponse = window.setTimeout(onSlow, slowResponseDelay)
   try {
     return await (attachment ? submitAttachment(fields, attachment) : submitText(fields))
   } catch {
     return 'receiveUnconfirmed'
   } finally {
+    window.clearTimeout(slowResponse)
     activeForms.delete(kind)
   }
 }

@@ -795,8 +795,29 @@ main:focus { outline: none; }
 .contact-layout h2 { margin: 0; }
 .contact-form { display: grid; align-items: start; gap: 1rem; }
 .request-form .form-status:empty { position: absolute; }
-.request-form .form-status[data-state="received"] { display: flex; align-items: center; gap: .45rem; color: #17603e; font-weight: 780; }
-.request-form .form-status:is([data-state="invalid"], [data-state="rateLimited"], [data-state="receiveFailed"], [data-state="receiveUnconfirmed"], [data-state="fileTooLarge"]) { color: #9b2a2a; }
+.request-form .form-status[data-state="received"] {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .9rem 1rem;
+  border: 1px solid #c3e4d1;
+  border-radius: .85rem;
+  background: #eff9f3;
+  color: #17603e;
+}
+.form-status[data-state="received"] svg { flex: none; }
+.form-status[data-state="received"] strong,
+.form-status[data-state="received"] > span > span { display: block; }
+.form-status[data-state="received"] strong { font-size: 1rem; margin-block-end: .2rem; }
+.form-status:is([data-state="receiving"], [data-state="waitingForConfirmation"]) {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.form-status-spinner { flex: none; animation: form-spinner 1s linear infinite; }
+@keyframes form-spinner { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .form-status-spinner { animation: none; } }
+.request-form .form-status:is([data-state="invalid"], [data-state="rateLimited"], [data-state="receiveFailed"], [data-state="fileTooLarge"]) { color: #9b2a2a; }
 .contact-aside p { margin-block: .6rem 1rem; color: var(--muted); }
 
 .site-footer { border-block-start: 1px solid var(--line); background: #f3f6fd; }
