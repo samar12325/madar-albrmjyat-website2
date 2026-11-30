@@ -2,37 +2,12 @@ import { useRef, useState } from 'react'
 import { ChevronDown, CircleCheck, Mail, Paperclip } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { serviceKeys } from './content'
+import { submitForm } from './formsubmit'
 import { PageIntro } from './PageParts'
 import { useSite } from './site'
 
 const budgetKeys = ['under-5000', '5000-15000', 'over-15000', 'undecided']
 const timelineKeys = ['under-one-month', 'one-to-three-months', 'over-three-months', 'flexible']
-const apiOrigin = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
-  .replace(/^(https?:\/\/[^/]+)?\/api$/i, '$1')
-
-async function receiveSubmission(path, payload, timeout = 25_000) {
-  const multipart = payload instanceof FormData
-
-  try {
-    const response = await fetch(apiOrigin + path, {
-      method: 'POST',
-      headers: multipart ? undefined : { 'Content-Type': 'application/json' },
-      body: multipart ? payload : JSON.stringify(payload),
-      signal: AbortSignal.timeout(timeout),
-    })
-
-    if (!response.ok) {
-      if (response.status === 413 && multipart) return 'fileTooLarge'
-      const status = { 400: 'invalid', 429: 'rateLimited', 503: 'receiveFailed' }[response.status]
-      return status ?? 'receiveUnconfirmed'
-    }
-
-    const result = await response.json()
-    return response.status === 202 && result?.received === true ? 'received' : 'receiveUnconfirmed'
-  } catch {
-    return 'receiveUnconfirmed'
-  }
-}
 
 function Field({ label, optional, children, wide }) {
   return (
@@ -115,21 +90,12 @@ function QuoteForm({ requestedService }) {
       id: globalThis.crypto?.randomUUID?.(),
       message: describeQuote(fields, t),
     }
-    const payload = new FormData()
-    payload.set('name', name)
-    payload.set('email', email)
-    payload.set('message', submission.current.message)
-    payload.set('privacy', fields.get('privacy'))
-    if (submission.current.id) payload.set('requestId', submission.current.id)
-    if (attachment.name) {
-      payload.set('attachmentName', attachment.name)
-      payload.set('attachment', attachment)
-    }
+    const payload = { name, email, message: submission.current.message, privacy: fields.get('privacy') }
 
     submissionPending.current = true
     setNotice('receiving')
     try {
-      const status = await receiveSubmission('/api/quotes', payload, attachment.name ? 120_000 : undefined)
+      const status = await submitForm('quote', payload, submission.current.id, attachment.name ? attachment : undefined)
       if (status === 'received') {
         form.reset()
         setFileName('')
@@ -247,7 +213,7 @@ export function ContactPage() {
     submissionPending.current = true
     setNotice('receiving')
     try {
-      const status = await receiveSubmission('/api/contact', { ...contact, requestId: submission.current.id })
+      const status = await submitForm('contact', contact, submission.current.id)
       if (status === 'received') {
         form.reset()
         submission.current = null
