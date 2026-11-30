@@ -10,7 +10,7 @@ const timelineKeys = ['under-one-month', 'one-to-three-months', 'over-three-mont
 const apiOrigin = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
   .replace(/^(https?:\/\/[^/]+)?\/api$/i, '$1')
 
-async function receiveSubmission(path, payload, timeout = 8_000) {
+async function receiveSubmission(path, payload, timeout = 25_000) {
   const multipart = payload instanceof FormData
 
   try {

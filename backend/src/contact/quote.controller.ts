@@ -1,7 +1,7 @@
-import { Body, ConflictException, Controller, HttpCode, HttpStatus, PayloadTooLargeException, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common'
+import { Body, Controller, HttpCode, HttpStatus, PayloadTooLargeException, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { ThrottlerGuard } from '@nestjs/throttler'
-import { ContactQueue } from './contact-queue.js'
+import { ContactService } from './contact.service.js'
 import { QuoteDto } from './contact.dto.js'
 
 const maxAttachmentSize = 10_000_000
@@ -13,7 +13,7 @@ interface UploadedQuoteFile {
 
 @Controller('quotes')
 export class QuoteController {
-  constructor(private readonly queue: ContactQueue) {}
+  constructor(private readonly contactService: ContactService) {}
 
   @Post()
   @HttpCode(HttpStatus.ACCEPTED)
@@ -21,7 +21,7 @@ export class QuoteController {
   @UseInterceptors(FileInterceptor('attachment', {
     limits: { files: 1, fields: 6, fieldSize: 128_000, fileSize: maxAttachmentSize + 1 },
   }))
-  receive(@Body() quote: QuoteDto, @UploadedFile() file?: UploadedQuoteFile) {
+  async receive(@Body() quote: QuoteDto, @UploadedFile() file?: UploadedQuoteFile) {
     if (file && file.buffer.length > maxAttachmentSize) throw new PayloadTooLargeException()
 
     const attachment = file ? {
@@ -30,7 +30,7 @@ export class QuoteController {
       data: file.buffer,
     } : undefined
 
-    if (!this.queue.enqueue(quote, { attachment })) throw new ConflictException('Quote request ID already in use')
+    await this.contactService.deliver(quote, { attachment })
     return { received: true }
   }
 }

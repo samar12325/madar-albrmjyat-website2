@@ -1,23 +1,24 @@
-import { Injectable, Logger, type BeforeApplicationShutdown, type OnApplicationBootstrap } from '@nestjs/common'
+import { randomUUID } from 'node:crypto'
+import { BadGatewayException, Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { ContactQueue, type QueuedContact } from './contact-queue.js'
+import type { ContactDto } from './contact.dto.js'
 
-const providerTimeout = 90_000
-const leaseDuration = 120_000
-const pollInterval = 2_000
-const firstRetryDelay = 30_000
-const maxRetryDelay = 3_600_000
+const providerTimeout = 15_000
+const attachmentTimeout = 90_000
+
+interface MailAttachment {
+  name: string
+  type: string
+  data: Uint8Array
+}
 
 @Injectable()
-export class ContactService implements OnApplicationBootstrap, BeforeApplicationShutdown {
+export class ContactService {
   private readonly logger = new Logger(ContactService.name)
   private readonly endpoint: string
   private readonly formUrl: URL
-  private readonly shutdown = new AbortController()
-  private timer?: NodeJS.Timeout
-  private activeAttempt?: Promise<void>
 
-  constructor(private readonly queue: ContactQueue, config: ConfigService) {
+  constructor(config: ConfigService) {
     this.endpoint = config.get<string>('CONTACT_DELIVERY_URL')?.trim()
       || 'https://formsubmit.co/ajax/madar.software@outlook.com'
     const frontendOrigin = config.get<string>('FRONTEND_ORIGIN')?.split(',')[0]?.trim()
@@ -28,41 +29,20 @@ export class ContactService implements OnApplicationBootstrap, BeforeApplication
     this.formUrl = new URL(formUrl || 'http://localhost:5173')
   }
 
-  onApplicationBootstrap() {
-    this.timer = setInterval(() => this.poll(), pollInterval)
-    this.poll()
+  async deliver(submission: ContactDto, quote?: { attachment?: MailAttachment }) {
+    const id = submission.requestId ?? randomUUID()
+    const failure = await this.send(submission, id, quote)
+    if (!failure) return
+
+    this.logger.warn(`Submission ${id}: ${failure}`)
+    throw new BadGatewayException('Could not confirm submission with FormSubmit')
   }
 
-  async beforeApplicationShutdown() {
-    clearInterval(this.timer)
-    this.shutdown.abort()
-    await this.activeAttempt
-  }
-
-  private poll() {
-    if (this.activeAttempt) return
-    this.activeAttempt = this.deliverNext()
-      .catch(() => this.logger.error('Could not process the contact queue'))
-      .finally(() => { this.activeAttempt = undefined })
-  }
-
-  private async deliverNext() {
-    const now = Date.now()
-    const contact = this.queue.claim(now, now + leaseDuration)
-    if (!contact) return
-
-    const failure = await this.send(contact)
-    if (failure) {
-      const delay = Math.min(firstRetryDelay * 2 ** Math.min(contact.attempts - 1, 7), maxRetryDelay)
-      this.queue.reschedule(contact, Date.now() + delay, failure)
-      this.logger.warn(`Submission ${contact.id} will be retried: ${failure}`)
-      return
-    }
-
-    this.queue.markAccepted(contact)
-  }
-
-  private async send({ id, name, email, message, quote }: QueuedContact): Promise<string | undefined> {
+  private async send(
+    { name, email, message }: ContactDto,
+    id: string,
+    quote?: { attachment?: MailAttachment },
+  ): Promise<string | undefined> {
     try {
       const endpoint = new URL(this.endpoint)
       const params = new URLSearchParams({
@@ -104,7 +84,7 @@ export class ContactService implements OnApplicationBootstrap, BeforeApplication
         },
         body,
         redirect: confirmation ? 'manual' : 'follow',
-        signal: AbortSignal.any([this.shutdown.signal, AbortSignal.timeout(providerTimeout)]),
+        signal: AbortSignal.timeout(quote?.attachment ? attachmentTimeout : providerTimeout),
       })
 
       return await this.deliveryFailure(response, endpoint, confirmation)
