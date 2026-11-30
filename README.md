@@ -24,7 +24,7 @@ npm run dev
 
 ## بناء نسخة الإنتاج
 
-ينشئ `npm run build` ملفات الواجهة في `frontend/dist/` وملفات الخادم في `backend/dist/`. يمكن معاينة الواجهة بـ `npm run preview` وتشغيل الخادم المبني بـ `npm run start:backend`.
+ينشئ `npm run build` ملفات الواجهة في `frontend/dist/` وملفات الخادم في `backend/dist/`. يستخدم `npm run start:backend` وخدمة NestJS على Vercel ملف الدخول `backend/dist/vercel/main.mjs`. يمكن معاينة الواجهة بـ `npm run preview`.
 
 استضف الواجهة من `frontend/dist/` وشغّل NestJS كخدمة مستمرة لمعالجة الرسائل. اضبط `CONTACT_DB_PATH` على ملف داخل وحدة تخزين دائمة. عند استخدام نطاق واحد، وجّه `/api` إلى NestJS. عند استخدام نطاقين، اضبط `VITE_API_URL` على أصل الباك اند قبل بناء الواجهة واضبط `FRONTEND_ORIGIN` على أصل الواجهة في الباك اند. اضبط `CONTACT_FORM_URL` على رابط صفحة التواصل المنشورة، و`HOST=0.0.0.0` إذا تطلبت الاستضافة ذلك.
 

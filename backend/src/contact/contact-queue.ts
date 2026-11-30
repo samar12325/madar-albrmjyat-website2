@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { Injectable, Logger, type OnApplicationShutdown, ServiceUnavailableException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import type { ContactDto } from './contact.dto'
+import type { ContactDto } from './contact.dto.js'
 
 export interface MailAttachment {
   name: string

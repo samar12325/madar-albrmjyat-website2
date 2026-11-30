@@ -1,7 +1,7 @@
 import { Body, ConflictException, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common'
 import { ThrottlerGuard } from '@nestjs/throttler'
-import { ContactDto } from './contact.dto'
-import { ContactQueue } from './contact-queue'
+import { ContactDto } from './contact.dto.js'
+import { ContactQueue } from './contact-queue.js'
 
 @Controller('contact')
 export class ContactController {

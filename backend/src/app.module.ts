@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
-import { ContactModule } from './contact/contact.module'
+import { ContactModule } from './contact/contact.module.js'
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), ContactModule],

@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common'
 import { ThrottlerModule } from '@nestjs/throttler'
-import { ContactController } from './contact.controller'
-import { ContactQueue } from './contact-queue'
-import { ContactService } from './contact.service'
-import { QuoteController } from './quote.controller'
+import { ContactController } from './contact.controller.js'
+import { ContactQueue } from './contact-queue.js'
+import { ContactService } from './contact.service.js'
+import { QuoteController } from './quote.controller.js'
 
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 5 }])],

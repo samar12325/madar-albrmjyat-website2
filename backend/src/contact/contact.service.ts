@@ -1,6 +1,6 @@
 import { Injectable, Logger, type BeforeApplicationShutdown, type OnApplicationBootstrap } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { ContactQueue, type QueuedContact } from './contact-queue'
+import { ContactQueue, type QueuedContact } from './contact-queue.js'
 
 const providerTimeout = 90_000
 const leaseDuration = 120_000

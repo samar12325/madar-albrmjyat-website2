@@ -1,8 +1,8 @@
 import { Body, ConflictException, Controller, HttpCode, HttpStatus, PayloadTooLargeException, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { ThrottlerGuard } from '@nestjs/throttler'
-import { ContactQueue } from './contact-queue'
-import { QuoteDto } from './contact.dto'
+import { ContactQueue } from './contact-queue.js'
+import { QuoteDto } from './contact.dto.js'
 
 const maxAttachmentSize = 10_000_000
 
