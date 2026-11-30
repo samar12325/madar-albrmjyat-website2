@@ -153,10 +153,10 @@ function QuoteForm({ requestedService }) {
         </div>
         <p className="form-wide form-status quote-status" role="status" data-state={notice}>
           {notice === 'received' && <CircleCheck size={18} aria-hidden="true" />}
-          {notice && !receiving && (q[notice] ?? t.contact[notice])}
+          {notice && (receiving && fileName ? q.uploading : (q[notice] ?? t.contact[notice]))}
         </p>
         <div className="form-wide form-actions">
-          <button className="button button-primary" type="submit">{receiving ? (fileName ? q.uploading : q.receiving) : q.submit}</button>
+          <button className="button button-primary" type="submit">{q.submit}</button>
           <p>{q.reviewNote}</p>
         </div>
       </fieldset>
@@ -239,10 +239,10 @@ export function ContactPage() {
             </fieldset>
             <p className="form-status" role="status" data-state={notice}>
               {notice === 'received' && <CircleCheck size={18} aria-hidden="true" />}
-              {notice && !receiving && t.contact[notice]}
+              {notice && t.contact[notice]}
             </p>
             <button type="submit" className="button button-primary" disabled={receiving}>
-              <Mail size={17} aria-hidden="true" /> {receiving ? t.contact.receiving : t.contact.action}
+              <Mail size={17} aria-hidden="true" /> {t.contact.action}
             </button>
           </form>
           <aside className="contact-aside">
