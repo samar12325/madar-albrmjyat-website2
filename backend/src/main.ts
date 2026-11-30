@@ -1,5 +1,6 @@
 import 'reflect-metadata'
-import { ValidationPipe } from '@nestjs/common'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { Logger, ValidationPipe } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from './app.module.js'
@@ -7,6 +8,24 @@ import { AppModule } from './app.module.js'
 async function bootstrap() {
   const app = await NestFactory.create(AppModule)
   const config = app.get(ConfigService)
+
+  const formLogs = new Logger('FormRequests')
+  app.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const path = req.url?.split('?', 1)[0].replace(/\/$/, '')
+    if (req.method !== 'POST' || !path || !/^\/(?:api\/)?(?:contact|quotes)$/.test(path)) return next()
+
+    const start = performance.now()
+    formLogs.log(JSON.stringify({ event: 'form_request_received', path }))
+    res.once('finish', () => {
+      formLogs.log(JSON.stringify({
+        event: 'form_request_completed',
+        path,
+        status: res.statusCode,
+        elapsedMs: Math.round(performance.now() - start),
+      }))
+    })
+    next()
+  })
 
   app.setGlobalPrefix('api')
   app.useGlobalPipes(new ValidationPipe({
